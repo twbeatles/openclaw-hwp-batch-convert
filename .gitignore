@@ -7,3 +7,10 @@ htmlcov/
 backup/
 *.tmp
 .codegraph/
+
+# Added by environment hygiene
+build/
+dist/
+*.spec
+*.log
+
