@@ -34,7 +34,6 @@ from hwp_batch_core import (
 from hwp_batch_dialogs import AutoAllowDialogWatcher, HwpCompatDialogResponder
 from hwp_batch_print import (
     EXPORT_METHOD_PRINT_TO_PDF_EX,
-    EXPORT_METHOD_RUN_TO_PDF,
     EXPORT_METHOD_SAVEAS_2,
     EXPORT_METHOD_SAVEAS_3,
     PDF_EXPORT_PRINT_TO_PDF_EX_FIRST,

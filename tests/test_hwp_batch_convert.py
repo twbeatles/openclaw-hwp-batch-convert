@@ -13,10 +13,9 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-import hwp_batch_convert as cli
-from hwp_batch_core import (
+import hwp_batch_convert as cli  # noqa: E402 -- sys.path 설정 후 import 필요
+from hwp_batch_core import (  # noqa: E402 -- sys.path 설정 후 import 필요
     FORMAT_TYPES,
-    MockConverter,
     TaskPlanner,
     com_path_candidates,
     create_backup,
@@ -25,12 +24,11 @@ from hwp_batch_core import (
     is_path_length_risky,
     is_protected_source_path,
     is_valid_path_name,
-    prune_old_backups,
     save_format_candidates,
     to_extended_win_path,
 )
-from hwp_batch_dialogs import AutoAllowDialogWatcher
-from hwp_batch_print import is_valid_pdf_file, remove_incomplete_output
+from hwp_batch_dialogs import AutoAllowDialogWatcher  # noqa: E402 -- sys.path 설정 후 import 필요
+from hwp_batch_print import is_valid_pdf_file, remove_incomplete_output  # noqa: E402 -- sys.path 설정 후 import 필요
 
 
 def make_sample_tree(tmp_path: Path) -> Path:

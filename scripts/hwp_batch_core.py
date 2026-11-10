@@ -10,7 +10,7 @@ import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Optional, Sequence, Set
+from typing import Any, Iterable, Optional
 
 SUPPORTED_EXTENSIONS = (".hwp", ".hwpx")
 MAX_FILENAME_COUNTER = 1000
