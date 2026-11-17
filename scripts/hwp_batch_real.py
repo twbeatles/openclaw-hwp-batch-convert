@@ -131,7 +131,14 @@ def _with_document_access_hint(message: str) -> str:
         return message
     lowered = message.lower()
     tokens_ko = ("암호", "비밀번호", "패스워드", "보호", "권한")
-    tokens_en = ("password", "passwd", "encrypted", "protected", "access denied", "permission")
+    tokens_en = (
+        "password",
+        "passwd",
+        "encrypted",
+        "protected",
+        "access denied",
+        "permission",
+    )
     if any(t in message for t in tokens_ko) or any(t in lowered for t in tokens_en):
         return f"{message} {hint}"
     return message
@@ -139,6 +146,7 @@ def _with_document_access_hint(message: str) -> str:
 
 class RealHwpConverter:
     hwp: Any
+
     def __init__(self) -> None:
         self.hwp = None
         self.progid_used: str | None = None
@@ -162,7 +170,9 @@ class RealHwpConverter:
         self.last_export_method: str | None = None
         self.pdf_export_mode: str = PDF_EXPORT_SAVEAS_FIRST
 
-    def initialize(self, *, ensure_security: bool = True, manage_com_apartment: bool = True) -> bool:
+    def initialize(
+        self, *, ensure_security: bool = True, manage_com_apartment: bool = True
+    ) -> bool:
         if self.is_initialized:
             return True
 
@@ -170,7 +180,9 @@ class RealHwpConverter:
             import pythoncom
             from win32com import client as win32_client
         except ImportError as exc:
-            raise RuntimeError("pywin32가 필요합니다. `pip install pywin32` 후 다시 실행해주세요.") from exc
+            raise RuntimeError(
+                "pywin32가 필요합니다. `pip install pywin32` 후 다시 실행해주세요."
+            ) from exc
 
         self.pythoncom = pythoncom
         if manage_com_apartment:
@@ -218,7 +230,9 @@ class RealHwpConverter:
                     try:
                         res = self.hwp.RegisterModule("FilePathCheckDLL", alias)
                         if is_com_failure_result(res):
-                            module_errors.append(f"{alias}: RegisterModule returned {res!r}")
+                            module_errors.append(
+                                f"{alias}: RegisterModule returned {res!r}"
+                            )
                             continue
                         if prep_ok:
                             self.security_module_registered = True
@@ -233,9 +247,12 @@ class RealHwpConverter:
                     except Exception as module_error:
                         module_errors.append(f"{alias}: {module_error}")
 
-                if not self.security_module_registered and self.security_module_error is None:
-                    self.security_module_error = (
-                        f"prep={prep_msg}; " + ("; ".join(module_errors) or "알 수 없는 오류")
+                if (
+                    not self.security_module_registered
+                    and self.security_module_error is None
+                ):
+                    self.security_module_error = f"prep={prep_msg}; " + (
+                        "; ".join(module_errors) or "알 수 없는 오류"
                     )
                     self.security_module_warning = (
                         "한글 보안 모듈 등록 실패 (파일 접근 시 '모두 허용' 창이 뜰 수 있음): "
@@ -246,7 +263,9 @@ class RealHwpConverter:
                 time.sleep(0.2)
                 after_pids = snapshot_hwp_pids()
                 fail_count, fail_msg = get_snapshot_health()
-                self.snapshot_unreliable = fail_count > 0 and not after_pids and not before_pids
+                self.snapshot_unreliable = (
+                    fail_count > 0 and not after_pids and not before_pids
+                )
                 self.owned_pids = after_pids - before_pids
                 self.is_initialized = True
                 if self.snapshot_unreliable:
@@ -385,7 +404,9 @@ class RealHwpConverter:
             pass
 
         def _cleanup_failed_artifacts() -> None:
-            remove_new_attempt_artifacts(before_artifacts, actual_output_file, format_key)
+            remove_new_attempt_artifacts(
+                before_artifacts, actual_output_file, format_key
+            )
 
         # 2. 문서 열기
         opened = False
@@ -404,7 +425,9 @@ class RealHwpConverter:
                 self.hwp.Clear(option=1)
             except Exception:
                 pass
-            msg = _with_document_access_hint(open_error or f"문서 열기 실패: {input_path.name}")
+            msg = _with_document_access_hint(
+                open_error or f"문서 열기 실패: {input_path.name}"
+            )
             return False, msg, actual_output_file
 
         time.sleep(DOCUMENT_LOAD_DELAY)
@@ -430,13 +453,17 @@ class RealHwpConverter:
                     try:
                         save_result = self.hwp.SaveAs(out_candidate, format_name)
                         if is_com_failure_result(save_result):
-                            raise RuntimeError(f"SaveAs 2-param returned failure: {save_result!r}")
+                            raise RuntimeError(
+                                f"SaveAs 2-param returned failure: {save_result!r}"
+                            )
                         self.last_save_format = format_name
                         self.last_export_method = EXPORT_METHOD_SAVEAS_2
                         return True
                     except Exception as e1:
                         try:
-                            save_result = self.hwp.SaveAs(out_candidate, format_name, "")
+                            save_result = self.hwp.SaveAs(
+                                out_candidate, format_name, ""
+                            )
                             if is_com_failure_result(save_result):
                                 raise RuntimeError(
                                     f"SaveAs 3-param returned failure: {save_result!r}"
@@ -454,9 +481,13 @@ class RealHwpConverter:
         def _try_print_to_pdf() -> bool:
             for out_candidate in output_candidates:
                 try:
-                    ok, method = try_export_pdf_via_print_to_pdf_ex(self.hwp, out_candidate)
+                    ok, method = try_export_pdf_via_print_to_pdf_ex(
+                        self.hwp, out_candidate
+                    )
                     if ok:
-                        self.last_export_method = method or EXPORT_METHOD_PRINT_TO_PDF_EX
+                        self.last_export_method = (
+                            method or EXPORT_METHOD_PRINT_TO_PDF_EX
+                        )
                         return True
                 except Exception:
                     pass
@@ -510,11 +541,17 @@ class RealHwpConverter:
             except Exception:
                 pass
             _cleanup_failed_artifacts()
-            return False, f"출력 파일이 생성되지 않았습니다: {actual_output_file.name}", actual_output_file
+            return (
+                False,
+                f"출력 파일이 생성되지 않았습니다: {actual_output_file.name}",
+                actual_output_file,
+            )
 
         # 6. PDF 매직 헤더 검증
         if format_key == "PDF":
-            pdf_target = actual_output_file if actual_output_file in changed else changed[0]
+            pdf_target = (
+                actual_output_file if actual_output_file in changed else changed[0]
+            )
             if not is_valid_pdf_file(pdf_target):
                 prev = before_artifacts.get(pdf_target)
                 remove_incomplete_output(
@@ -524,7 +561,9 @@ class RealHwpConverter:
                 )
                 if used_saveas and not used_print:
                     if _try_print_to_pdf():
-                        after_artifacts = snapshot_artifacts(actual_output_file, format_key)
+                        after_artifacts = snapshot_artifacts(
+                            actual_output_file, format_key
+                        )
                         changed = changed_artifacts(before_artifacts, after_artifacts)
 
                 if not is_valid_pdf_file(pdf_target):
@@ -533,17 +572,27 @@ class RealHwpConverter:
                     except Exception:
                         pass
                     _cleanup_failed_artifacts()
-                    return False, f"유효한 PDF가 아닙니다 (매직/크기 검사 실패): {pdf_target.name}", actual_output_file
+                    return (
+                        False,
+                        f"유효한 PDF가 아닙니다 (매직/크기 검사 실패): {pdf_target.name}",
+                        actual_output_file,
+                    )
 
         # 7. 메타데이터 수집
         rep_file = actual_output_file if actual_output_file in changed else changed[0]
         rep_meta = after_artifacts.get(rep_file)
         self.last_created_files = changed
-        self.last_output_size = rep_meta.size if rep_meta else (rep_file.stat().st_size if rep_file.exists() else None)
+        self.last_output_size = (
+            rep_meta.size
+            if rep_meta
+            else (rep_file.stat().st_size if rep_file.exists() else None)
+        )
         try:
             self.last_output_mtime = rep_file.stat().st_mtime
         except OSError:
-            self.last_output_mtime = (rep_meta.mtime_ns / 1_000_000_000) if rep_meta else None
+            self.last_output_mtime = (
+                (rep_meta.mtime_ns / 1_000_000_000) if rep_meta else None
+            )
 
         try:
             self.hwp.Clear(option=1)
@@ -578,7 +627,9 @@ class RealHwpConverter:
 
 
 def _make_worker_state_path() -> Path:
-    handle = tempfile.NamedTemporaryFile(prefix="hwp-convert-state-", suffix=".json", delete=False)
+    handle = tempfile.NamedTemporaryFile(
+        prefix="hwp-convert-state-", suffix=".json", delete=False
+    )
     handle.close()
     return Path(handle.name)
 
@@ -701,7 +752,9 @@ def run_real_worker_task(task, args, script_path: Path) -> RealWorkerResult:
             if args.kill_owned_hwp_on_timeout and owned_pids:
                 killed_pids = kill_processes(owned_pids)
                 if killed_pids:
-                    warnings.append(f"timeout 후 정리한 HWP PID: {', '.join(str(pid) for pid in killed_pids)}")
+                    warnings.append(
+                        f"timeout 후 정리한 HWP PID: {', '.join(str(pid) for pid in killed_pids)}"
+                    )
             elif args.kill_owned_hwp_on_timeout:
                 warnings.append("timeout 후 정리할 HWP PID를 찾지 못했습니다.")
 
@@ -727,7 +780,11 @@ def run_real_worker_task(task, args, script_path: Path) -> RealWorkerResult:
             warnings.extend(str(item) for item in payload["warnings"])
 
         if payload is None:
-            error = stderr.strip() or stdout.strip() or "real worker 결과를 파싱하지 못했습니다."
+            error = (
+                stderr.strip()
+                or stdout.strip()
+                or "real worker 결과를 파싱하지 못했습니다."
+            )
             return RealWorkerResult(
                 ok=False,
                 error=error,
@@ -741,16 +798,33 @@ def run_real_worker_task(task, args, script_path: Path) -> RealWorkerResult:
             if isinstance(record, dict)
         ]
         created_files = [Path(p) for p in payload.get("created_files", [])]
-        backup_file = Path(payload["backup_file"]) if payload.get("backup_file") else None
-        final_output_file = Path(payload["final_output_file"]) if payload.get("final_output_file") else None
+        backup_file = (
+            Path(payload["backup_file"]) if payload.get("backup_file") else None
+        )
+        final_output_file = (
+            Path(payload["final_output_file"])
+            if payload.get("final_output_file")
+            else None
+        )
 
         ok = bool(payload.get("ok", False)) and proc.returncode == 0
-        error = None if ok else str(payload.get("error") or stderr.strip() or "real worker 실행에 실패했습니다.")
+        error = (
+            None
+            if ok
+            else str(
+                payload.get("error")
+                or stderr.strip()
+                or "real worker 실행에 실패했습니다."
+            )
+        )
         return RealWorkerResult(
             ok=ok,
             error=error,
             warnings=dedupe_strings(warnings),
-            progid_used=str(payload.get("progid_used") or state_payload.get("progid_used") or "") or None,
+            progid_used=str(
+                payload.get("progid_used") or state_payload.get("progid_used") or ""
+            )
+            or None,
             auto_dialog_events=events,
             created_files=created_files,
             output_size=payload.get("output_size"),
@@ -766,11 +840,17 @@ def run_real_worker_task(task, args, script_path: Path) -> RealWorkerResult:
 
 def run_internal_real_worker(args) -> int:
     state_path = Path(args.worker_state_json)
-    write_json_file(state_path, {"initialized": False, "owned_pids": [], "warnings": []})
+    write_json_file(
+        state_path, {"initialized": False, "owned_pids": [], "warnings": []}
+    )
 
     converter = RealHwpConverter()
-    converter.pdf_export_mode = getattr(args, "worker_pdf_export_mode", PDF_EXPORT_SAVEAS_FIRST)
-    converter.auto_continue_compat_dialogs = not getattr(args, "worker_disable_compat_dialog", False)
+    converter.pdf_export_mode = getattr(
+        args, "worker_pdf_export_mode", PDF_EXPORT_SAVEAS_FIRST
+    )
+    converter.auto_continue_compat_dialogs = not getattr(
+        args, "worker_disable_compat_dialog", False
+    )
     warnings: list[str] = []
     watcher: AutoAllowDialogWatcher | None = None
     backup_path: Path | None = None
@@ -787,13 +867,17 @@ def run_internal_real_worker(args) -> int:
             except Exception as e:
                 warnings.append(f"백업 실패(무시하고 변환 계속): {e}")
 
-        converter.initialize(ensure_security=getattr(args, "worker_ensure_security_module", True))
+        converter.initialize(
+            ensure_security=getattr(args, "worker_ensure_security_module", True)
+        )
         if converter.security_module_warning:
             warnings.append(converter.security_module_warning)
 
         allowed_pids = set(converter.owned_pids)
         if args.worker_auto_allow_dialogs and not allowed_pids:
-            warnings.append("자동 허용을 요청했지만 소유 HWP PID를 확인하지 못해 watcher를 비활성화했습니다.")
+            warnings.append(
+                "자동 허용을 요청했지만 소유 HWP PID를 확인하지 못해 watcher를 비활성화했습니다."
+            )
 
         watcher = AutoAllowDialogWatcher(
             enabled=args.worker_auto_allow_dialogs and bool(allowed_pids),

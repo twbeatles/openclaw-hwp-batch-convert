@@ -64,7 +64,10 @@ def test_preserve_source_root_and_source_root_field(tmp_path: Path) -> None:
     summary = cli.run_conversion(args)
     payload = summary.to_json_dict()
 
-    outputs = {Path(task["output_file"]).relative_to(out).as_posix() for task in payload["tasks"]}
+    outputs = {
+        Path(task["output_file"]).relative_to(out).as_posix()
+        for task in payload["tasks"]
+    }
     source_roots = {Path(task["source_root"]).name for task in payload["tasks"]}
 
     assert outputs == {"src1/nested/a.pdf", "src2/deep/b.pdf"}
@@ -272,14 +275,18 @@ def test_auxiliary_artifact_conflicts(tmp_path: Path) -> None:
         allow_empty=False,
         preserve_source_root=False,
     )
-    renamed = planner.resolve_output_conflicts(plan.tasks, overwrite=False, format_type="HTML")
+    renamed = planner.resolve_output_conflicts(
+        plan.tasks, overwrite=False, format_type="HTML"
+    )
     assert renamed == 1
     assert plan.tasks[0].output_file.name == "document (1).html"
 
 
 def test_pdf_magic_and_cleanup(tmp_path: Path) -> None:
     valid_pdf = tmp_path / "valid.pdf"
-    valid_pdf.write_bytes(b"%PDF-1.4 header and some dummy content here to make it over 64 bytes long for testing validity\n%%EOF")
+    valid_pdf.write_bytes(
+        b"%PDF-1.4 header and some dummy content here to make it over 64 bytes long for testing validity\n%%EOF"
+    )
     assert is_valid_pdf_file(valid_pdf) is True
 
     invalid_pdf = tmp_path / "invalid.pdf"
@@ -459,12 +466,16 @@ $closeTimer.Add_Tick({
 $closeTimer.Start()
 [void]$form.ShowDialog()
 """
-    return subprocess.Popen(["powershell", "-NoProfile", "-STA", "-Command", script], text=True)
+    return subprocess.Popen(
+        ["powershell", "-NoProfile", "-STA", "-Command", script], text=True
+    )
 
 
 def test_dialog_watcher_retries_until_button_appears() -> None:
     proc = _launch_dialog_process(delayed_button=True)
-    watcher = AutoAllowDialogWatcher(enabled=True, allowed_pids={proc.pid}, poll_interval=0.1)
+    watcher = AutoAllowDialogWatcher(
+        enabled=True, allowed_pids={proc.pid}, poll_interval=0.1
+    )
     try:
         assert watcher.click_once_for_test(timeout_seconds=3.5) is True
         proc.wait(timeout=3)
@@ -478,7 +489,9 @@ def test_dialog_watcher_retries_until_button_appears() -> None:
 
 def test_dialog_watcher_respects_allowed_pid() -> None:
     proc = _launch_dialog_process(delayed_button=False)
-    watcher = AutoAllowDialogWatcher(enabled=True, allowed_pids={proc.pid + 100000}, poll_interval=0.1)
+    watcher = AutoAllowDialogWatcher(
+        enabled=True, allowed_pids={proc.pid + 100000}, poll_interval=0.1
+    )
     try:
         assert watcher.click_once_for_test(timeout_seconds=1.5) is False
         proc.wait(timeout=3)
@@ -531,7 +544,9 @@ def test_hwpmate_alignment_auxiliary_stem_policy(tmp_path: Path) -> None:
     (tmp_path / "img001.png").write_bytes(b"\x89PNG fake")
     (tmp_path / "img2.png").write_bytes(b"\x89PNG fake")
     (tmp_path / "img001.jpg").write_bytes(b"fake")
-    img_conflicts = {c.name for c in existing_artifact_conflicts(tmp_path / "img.png", "PNG")}
+    img_conflicts = {
+        c.name for c in existing_artifact_conflicts(tmp_path / "img.png", "PNG")
+    }
     assert "img001.png" in img_conflicts
     assert "img2.png" not in img_conflicts
     assert "img001.jpg" not in img_conflicts
@@ -563,8 +578,14 @@ def test_hwpmate_alignment_compat_flag(tmp_path: Path) -> None:
     )
     assert args.auto_continue_compat_dialog is True
     args_off = cli.parse_args(
-        [str(src), "--format", "PDF", "--output-dir", str(tmp_path / "out"),
-         "--no-auto-continue-compat-dialog"]
+        [
+            str(src),
+            "--format",
+            "PDF",
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--no-auto-continue-compat-dialog",
+        ]
     )
     assert args_off.auto_continue_compat_dialog is False
 

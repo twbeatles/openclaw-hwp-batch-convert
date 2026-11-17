@@ -10,7 +10,9 @@ from typing import Optional
 SECURITY_MODULE_DLL_NAME = "FilePathCheckerModuleExample.dll"
 SECURITY_MODULE_ALIAS = "FilePathCheckerModuleExample"
 # 한컴 FilePathCheckerModuleExample.dll 기본 SHA-256
-SECURITY_MODULE_DLL_SHA256 = "9ac5b97c47ac8aed1e8bca27a3eef39411361d8f68c262509f0c40a8f9d21bb6"
+SECURITY_MODULE_DLL_SHA256 = (
+    "9ac5b97c47ac8aed1e8bca27a3eef39411361d8f68c262509f0c40a8f9d21bb6"
+)
 EXPECTED_DLL_SHA256 = SECURITY_MODULE_DLL_SHA256.lower()
 
 # Automation(HWPFrame) 과 Ctrl 경로 모두 등록 (한컴 버전·ProgID 별 조회 위치 차이 대응)
@@ -32,7 +34,7 @@ def runtime_security_dir() -> Path:
 
 def bundled_dll_candidates() -> list[Path]:
     candidates: list[Path] = []
-    
+
     # 1. PyInstaller _MEIPASS
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
@@ -43,8 +45,12 @@ def bundled_dll_candidates() -> list[Path]:
     # 2. 현재 스크립트 상대 위치 (resources/security 또는 같은 폴더)
     try:
         script_dir = Path(__file__).resolve().parent
-        candidates.append(script_dir / "resources" / "security" / SECURITY_MODULE_DLL_NAME)
-        candidates.append(script_dir.parent / "resources" / "security" / SECURITY_MODULE_DLL_NAME)
+        candidates.append(
+            script_dir / "resources" / "security" / SECURITY_MODULE_DLL_NAME
+        )
+        candidates.append(
+            script_dir.parent / "resources" / "security" / SECURITY_MODULE_DLL_NAME
+        )
         candidates.append(script_dir / SECURITY_MODULE_DLL_NAME)
     except OSError:
         pass
@@ -54,7 +60,12 @@ def bundled_dll_candidates() -> list[Path]:
     try:
         checkout_parent = Path(__file__).resolve().parent.parent
         candidates.append(
-            checkout_parent / "HwpMate" / "hwpmate" / "resources" / "security" / SECURITY_MODULE_DLL_NAME
+            checkout_parent
+            / "HwpMate"
+            / "hwpmate"
+            / "resources"
+            / "security"
+            / SECURITY_MODULE_DLL_NAME
         )
     except OSError:
         pass
@@ -79,7 +90,9 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def verify_dll_integrity(path: Path, *, expected_sha256: str = EXPECTED_DLL_SHA256) -> None:
+def verify_dll_integrity(
+    path: Path, *, expected_sha256: str = EXPECTED_DLL_SHA256
+) -> None:
     actual = sha256_file(path)
     if actual.lower() != expected_sha256.lower():
         raise ValueError(
@@ -139,7 +152,9 @@ def install_security_dll() -> Path:
     return dest
 
 
-def write_security_module_registry(dll_path: Path, alias: str = SECURITY_MODULE_ALIAS) -> str:
+def write_security_module_registry(
+    dll_path: Path, alias: str = SECURITY_MODULE_ALIAS
+) -> str:
     try:
         import winreg
     except ImportError as e:
@@ -162,8 +177,13 @@ def write_security_module_registry(dll_path: Path, alias: str = SECURITY_MODULE_
             try:
                 winreg.SetValueEx(key, alias, 0, winreg.REG_SZ, dll_abs)
                 value, reg_type = winreg.QueryValueEx(key, alias)
-                if reg_type != winreg.REG_SZ or str(value).strip().strip('"') != dll_abs:
-                    raise RuntimeError(f"레지스트리 검증 실패: {reg_path}\\{alias}={value!r}")
+                if (
+                    reg_type != winreg.REG_SZ
+                    or str(value).strip().strip('"') != dll_abs
+                ):
+                    raise RuntimeError(
+                        f"레지스트리 검증 실패: {reg_path}\\{alias}={value!r}"
+                    )
             finally:
                 winreg.CloseKey(key)
             written += 1
@@ -182,7 +202,9 @@ def read_security_module_registry(alias: str = SECURITY_MODULE_ALIAS) -> Optiona
         return None
     for reg_path in REGISTRY_KEY_PATHS:
         try:
-            key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, reg_path, 0, winreg.KEY_QUERY_VALUE)
+            key = winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER, reg_path, 0, winreg.KEY_QUERY_VALUE
+            )
             try:
                 value, _ = winreg.QueryValueEx(key, alias)
                 return str(value).strip().strip('"')
@@ -193,7 +215,9 @@ def read_security_module_registry(alias: str = SECURITY_MODULE_ALIAS) -> Optiona
     return None
 
 
-def ensure_hwp_security_module(alias: str = SECURITY_MODULE_ALIAS) -> tuple[bool, str, Optional[str]]:
+def ensure_hwp_security_module(
+    alias: str = SECURITY_MODULE_ALIAS,
+) -> tuple[bool, str, Optional[str]]:
     """보안 모듈 DLL 설치 + 레지스트리 등록을 보장합니다.
 
     Returns:

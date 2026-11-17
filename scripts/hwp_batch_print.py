@@ -282,11 +282,13 @@ def try_export_pdf_via_print_to_pdf_ex(
                 return False
         return is_valid_pdf_file(output)
 
-    candidates = list(printer_names) if printer_names else resolve_pdf_printer_candidates()
+    candidates = (
+        list(printer_names) if printer_names else resolve_pdf_printer_candidates()
+    )
     if max_printer_attempts > 0:
         candidates = candidates[:max_printer_attempts]
     if not candidates:
-        candidates = list(PDF_PRINTER_NAME_CANDIDATES[:max_printer_attempts or 2])
+        candidates = list(PDF_PRINTER_NAME_CANDIDATES[: max_printer_attempts or 2])
 
     # 1. HAction PrintToPDFEx
     try:
@@ -298,7 +300,11 @@ def try_export_pdf_via_print_to_pdf_ex(
                 hset = getattr(pset, "HSet", pset)
                 for printer_name in candidates:
                     if _cancelled():
-                        remove_incomplete_output(output, before_mtime_ns=before_mtime_ns, before_size=before_size)
+                        remove_incomplete_output(
+                            output,
+                            before_mtime_ns=before_mtime_ns,
+                            before_size=before_size,
+                        )
                         return False, None
                     try:
                         haction.GetDefault("PrintToPDFEx", hset)
@@ -309,9 +315,17 @@ def try_export_pdf_via_print_to_pdf_ex(
                         haction.Execute("PrintToPDFEx", hset)
                         if _output_is_success():
                             return True, EXPORT_METHOD_PRINT_TO_PDF_EX
-                        remove_incomplete_output(output, before_mtime_ns=before_mtime_ns, before_size=before_size)
+                        remove_incomplete_output(
+                            output,
+                            before_mtime_ns=before_mtime_ns,
+                            before_size=before_size,
+                        )
                     except Exception:
-                        remove_incomplete_output(output, before_mtime_ns=before_mtime_ns, before_size=before_size)
+                        remove_incomplete_output(
+                            output,
+                            before_mtime_ns=before_mtime_ns,
+                            before_size=before_size,
+                        )
     except Exception:
         pass
 
@@ -336,7 +350,9 @@ def try_export_pdf_via_print_to_pdf_ex(
                     pass
             for printer_name in candidates:
                 if _cancelled():
-                    remove_incomplete_output(output, before_mtime_ns=before_mtime_ns, before_size=before_size)
+                    remove_incomplete_output(
+                        output, before_mtime_ns=before_mtime_ns, before_size=before_size
+                    )
                     return False, None
                 try:
                     prn.PrinterName = printer_name
@@ -346,11 +362,17 @@ def try_export_pdf_via_print_to_pdf_ex(
                     prn.RunToPDF()
                     if _output_is_success():
                         return True, EXPORT_METHOD_RUN_TO_PDF
-                    remove_incomplete_output(output, before_mtime_ns=before_mtime_ns, before_size=before_size)
+                    remove_incomplete_output(
+                        output, before_mtime_ns=before_mtime_ns, before_size=before_size
+                    )
                 except Exception:
-                    remove_incomplete_output(output, before_mtime_ns=before_mtime_ns, before_size=before_size)
+                    remove_incomplete_output(
+                        output, before_mtime_ns=before_mtime_ns, before_size=before_size
+                    )
     except Exception:
         pass
 
-    remove_incomplete_output(output, before_mtime_ns=before_mtime_ns, before_size=before_size)
+    remove_incomplete_output(
+        output, before_mtime_ns=before_mtime_ns, before_size=before_size
+    )
     return False, None

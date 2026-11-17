@@ -17,11 +17,19 @@ WM_GETTEXT = 0x000D
 WM_GETTEXTLENGTH = 0x000E
 
 USER32 = ctypes.WinDLL("user32", use_last_error=True)
-USER32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+USER32.GetWindowThreadProcessId.argtypes = [
+    wintypes.HWND,
+    ctypes.POINTER(wintypes.DWORD),
+]
 USER32.GetWindowThreadProcessId.restype = wintypes.DWORD
 
 # 호환 확인 창 응답(PostMessageW)은 순수 정수만 전달하므로 64비트 HWND 절단을 막기 위해 시그니처 고정.
-USER32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+USER32.PostMessageW.argtypes = [
+    wintypes.HWND,
+    wintypes.UINT,
+    wintypes.WPARAM,
+    wintypes.LPARAM,
+]
 USER32.PostMessageW.restype = wintypes.BOOL
 USER32.IsWindowVisible.argtypes = [wintypes.HWND]
 USER32.IsWindowVisible.restype = wintypes.BOOL
@@ -69,7 +77,9 @@ class AutoAllowDialogWatcher:
     def start(self) -> None:
         if not self.enabled:
             return
-        self._thread = threading.Thread(target=self._run, name="hwp-auto-allow-dialogs", daemon=True)
+        self._thread = threading.Thread(
+            target=self._run, name="hwp-auto-allow-dialogs", daemon=True
+        )
         self._thread.start()
 
     def stop(self) -> None:
@@ -81,7 +91,9 @@ class AutoAllowDialogWatcher:
         with self._lock:
             return list(self.events)
 
-    def click_once_for_test(self, timeout_seconds: float = WINDOW_SCAN_TIMEOUT_SECONDS) -> bool:
+    def click_once_for_test(
+        self, timeout_seconds: float = WINDOW_SCAN_TIMEOUT_SECONDS
+    ) -> bool:
         deadline = time.time() + timeout_seconds
         while time.time() < deadline:
             if self._scan_once():
@@ -96,7 +108,9 @@ class AutoAllowDialogWatcher:
     def _scan_once(self) -> bool:
         matched = False
         hwnds: list[int] = []
-        enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(lambda hwnd, _: hwnds.append(hwnd) or True)
+        enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(
+            lambda hwnd, _: hwnds.append(hwnd) or True
+        )
         USER32.EnumWindows(enum_proc, 0)
         active_hwnds = set(hwnds)
 
@@ -118,9 +132,13 @@ class AutoAllowDialogWatcher:
             if title_text not in DIALOG_TITLE_WHITELIST:
                 continue
 
-            text_parts, allow_button_hwnd, allow_button_text = self._inspect_dialog(hwnd)
+            text_parts, allow_button_hwnd, allow_button_text = self._inspect_dialog(
+                hwnd
+            )
             window_text = " ".join(part for part in text_parts if part).strip()
-            reason = self._classify_candidate(title_text, window_text, allow_button_text)
+            reason = self._classify_candidate(
+                title_text, window_text, allow_button_text
+            )
             signature = (title_text, window_text, allow_button_text, reason)
 
             if reason != "match":
@@ -171,7 +189,9 @@ class AutoAllowDialogWatcher:
         allow_button_hwnd: int | None = None
         allow_button_text = ""
         child_hwnds: list[int] = []
-        enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(lambda child, _: child_hwnds.append(child) or True)
+        enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(
+            lambda child, _: child_hwnds.append(child) or True
+        )
         USER32.EnumChildWindows(hwnd, enum_proc, 0)
 
         for child in child_hwnds:
@@ -179,12 +199,18 @@ class AutoAllowDialogWatcher:
             class_name = _get_class_name(child)
             if text:
                 parts.append(text)
-            if "BUTTON" in class_name.upper() and text in DIALOG_ALLOW_BUTTONS and allow_button_hwnd is None:
+            if (
+                "BUTTON" in class_name.upper()
+                and text in DIALOG_ALLOW_BUTTONS
+                and allow_button_hwnd is None
+            ):
                 allow_button_hwnd = child
                 allow_button_text = text
         return parts, allow_button_hwnd, allow_button_text
 
-    def _classify_candidate(self, title: str, window_text: str, allow_button_text: str) -> str:
+    def _classify_candidate(
+        self, title: str, window_text: str, allow_button_text: str
+    ) -> str:
         if title not in DIALOG_TITLE_WHITELIST:
             return "title-mismatch"
         if not all(keyword in window_text for keyword in DIALOG_TEXT_KEYWORDS):
@@ -254,7 +280,9 @@ class HwpCompatDialogResponder:
         self._last_response_at: dict[int, float] = {}
 
     def start(self) -> None:
-        self._thread = threading.Thread(target=self._run, name="hwp-compat-dialogs", daemon=True)
+        self._thread = threading.Thread(
+            target=self._run, name="hwp-compat-dialogs", daemon=True
+        )
         self._thread.start()
 
     def stop(self) -> None:
@@ -266,7 +294,7 @@ class HwpCompatDialogResponder:
         while not self._stop_event.wait(self.poll_interval):
             self._poll_once()
 
-    def __enter__(self) -> 'HwpCompatDialogResponder':
+    def __enter__(self) -> "HwpCompatDialogResponder":
         self._stop_event.clear()
         self.start()
         return self

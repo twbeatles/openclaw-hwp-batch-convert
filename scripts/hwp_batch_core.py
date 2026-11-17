@@ -39,7 +39,9 @@ MAX_AUXILIARY_SCAN_FILES = 500
 _PAGE_NUMBER_REST = re.compile(r"^\d{3}(\.|$)")
 _IMAGE_PAGE_SUFFIX = re.compile(r"^[_-]?\d{3}$")
 # 한글 2022 HTML 내보내기는 본문 이미지·서식을 문서 이름과 무관하게 "PIC388B.png" 형태로 생성한다.
-_HTML_EMBEDDED_IMAGE = re.compile(r"^PIC[0-9A-F]+\.(png|jpe?g|gif|bmp|wmf|emf)$", re.IGNORECASE)
+_HTML_EMBEDDED_IMAGE = re.compile(
+    r"^PIC[0-9A-F]+\.(png|jpe?g|gif|bmp|wmf|emf)$", re.IGNORECASE
+)
 
 # 산출물 후보에서 제외: 원본 한글 문서·백업 폴더는 다른 변환의 산출물이 아니다.
 PROTECTED_SOURCE_EXTENSIONS = frozenset(ext.lower() for ext in SUPPORTED_EXTENSIONS)
@@ -92,6 +94,7 @@ def is_com_failure_result(result: object) -> bool:
         return True
     return False
 
+
 STATUS_PENDING = "대기"
 STATUS_PLANNED = "계획됨"
 STATUS_SUCCESS = "성공"
@@ -104,6 +107,7 @@ FAIL_FAST_DETAIL = "이전 작업 실패 후 --fail-fast로 중단했습니다."
 # 경로 유틸리티
 # ============================================================================
 
+
 def canonicalize_path(path: str | Path) -> str:
     return os.path.abspath(os.path.normpath(str(path)))
 
@@ -112,11 +116,15 @@ def path_char_length(path: str | Path) -> int:
     return len(str(path))
 
 
-def is_path_length_risky(path: str | Path, *, warn_length: int = WINDOWS_PATH_WARN_LENGTH) -> bool:
+def is_path_length_risky(
+    path: str | Path, *, warn_length: int = WINDOWS_PATH_WARN_LENGTH
+) -> bool:
     return path_char_length(path) >= max(1, int(warn_length))
 
 
-def is_path_length_blocking(path: str | Path, *, block_length: int = WINDOWS_PATH_BLOCK_LENGTH) -> bool:
+def is_path_length_blocking(
+    path: str | Path, *, block_length: int = WINDOWS_PATH_BLOCK_LENGTH
+) -> bool:
     return path_char_length(path) >= max(1, int(block_length))
 
 
@@ -170,9 +178,28 @@ def is_valid_path_name(path: str | Path) -> bool:
         return False
 
     reserved_names = {
-        "CON", "PRN", "AUX", "NUL",
-        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        "COM1",
+        "COM2",
+        "COM3",
+        "COM4",
+        "COM5",
+        "COM6",
+        "COM7",
+        "COM8",
+        "COM9",
+        "LPT1",
+        "LPT2",
+        "LPT3",
+        "LPT4",
+        "LPT5",
+        "LPT6",
+        "LPT7",
+        "LPT8",
+        "LPT9",
     }
     for part in re.split(r"[\\]+", path_without_drive):
         if not part or part in {".", ".."}:
@@ -205,7 +232,9 @@ def iter_supported_files(
     excluded_dir_names: Optional[Iterable[str]] = None,
 ) -> Iterable[Path]:
     allowed = {ext.lower() for ext in (allowed_exts or SUPPORTED_EXTENSIONS)}
-    excluded_dirs = {name.lower() for name in (excluded_dir_names or (BACKUP_DIR_NAME,))}
+    excluded_dirs = {
+        name.lower() for name in (excluded_dir_names or (BACKUP_DIR_NAME,))
+    }
 
     if root_path.is_file():
         if root_path.suffix.lower() in allowed:
@@ -297,11 +326,14 @@ def kill_processes(pids: Iterable[int]) -> list[int]:
 # 보조 산출물 (Auxiliary Artifacts) 추적 및 정책
 # ============================================================================
 
+
 def uses_auxiliary_artifacts(format_type: str) -> bool:
     return format_type.upper() in AUXILIARY_ARTIFACT_FORMATS
 
 
-def matches_artifact_stem(name: str, stem: str, *, allow_page_number: bool = False) -> bool:
+def matches_artifact_stem(
+    name: str, stem: str, *, allow_page_number: bool = False
+) -> bool:
     """파일/디렉터리 이름이 출력 stem에 속한 보조 산출물인지 판정한다."""
     name_key = name.lower()
     stem_key = stem.lower()
@@ -311,7 +343,7 @@ def matches_artifact_stem(name: str, stem: str, *, allow_page_number: bool = Fal
         return True
     if not name_key.startswith(stem_key):
         return False
-    rest = name_key[len(stem_key):]
+    rest = name_key[len(stem_key) :]
     if rest[0] in AUXILIARY_NAME_DELIMITERS:
         return True
     return allow_page_number and bool(_PAGE_NUMBER_REST.match(rest))
@@ -360,7 +392,7 @@ def is_artifact_candidate(
         stem_key = output_file.stem.lower()
         if not stem_key or not base_key.startswith(stem_key):
             return False
-        return bool(_IMAGE_PAGE_SUFFIX.match(base_key[len(stem_key):]))
+        return bool(_IMAGE_PAGE_SUFFIX.match(base_key[len(stem_key) :]))
     if fmt == "HTML" and not for_conflict and _HTML_EMBEDDED_IMAGE.match(name):
         return True
     return matches_artifact_stem(name, output_file.stem)
@@ -428,7 +460,9 @@ def existing_artifact_conflicts(output_file: Path, format_type: str) -> list[Pat
         for child in parent.iterdir():
             if child == output_file:
                 continue
-            if is_artifact_candidate(child, output_file, format_type, for_conflict=True):
+            if is_artifact_candidate(
+                child, output_file, format_type, for_conflict=True
+            ):
                 conflicts[artifact_key(child)] = child
     except OSError:
         return list(conflicts.values())
@@ -443,9 +477,13 @@ class FileArtifactSnapshot:
     ctime_ns: int
 
 
-def snapshot_artifacts(output_file: Path, format_type: str) -> dict[Path, FileArtifactSnapshot]:
+def snapshot_artifacts(
+    output_file: Path, format_type: str
+) -> dict[Path, FileArtifactSnapshot]:
     snapshot: dict[Path, FileArtifactSnapshot] = {}
-    candidates = iter_candidate_artifact_paths(output_file, format_type, include_nested=True)
+    candidates = iter_candidate_artifact_paths(
+        output_file, format_type, include_nested=True
+    )
     for path in candidates:
         try:
             if not path.is_file():
@@ -479,7 +517,9 @@ def remove_new_attempt_artifacts(
 ) -> tuple[list[Path], list[str]]:
     removed: list[Path] = []
     warnings: list[str] = []
-    current = iter_candidate_artifact_paths(output_file, format_type, include_nested=True)
+    current = iter_candidate_artifact_paths(
+        output_file, format_type, include_nested=True
+    )
     for path in current:
         if path in before:
             continue
@@ -512,6 +552,7 @@ def remove_new_attempt_artifacts(
 # ============================================================================
 # 백업(Backup) 시스템
 # ============================================================================
+
 
 def clamp_backup_max(max_files: int | None) -> int:
     base = BACKUP_MAX_FILES_PER_STEM if max_files is None else int(max_files)
@@ -558,7 +599,9 @@ def prune_old_backups(
             return
         # 파일명의 생성 타임스탬프 기준 (copy2가 원본 mtime을 보존하므로 mtime 사용 금지)
         candidates.sort(key=lambda item: (item[0], item[1], item[2]))
-        for _timestamp, _counter, _name, old in candidates[: len(candidates) - slots_for_old]:
+        for _timestamp, _counter, _name, old in candidates[
+            : len(candidates) - slots_for_old
+        ]:
             try:
                 old.unlink(missing_ok=True)
             except OSError:
@@ -598,6 +641,7 @@ def create_backup(file_path: Path, *, max_files: int | None = None) -> Path:
 # ============================================================================
 # 데이터 모델
 # ============================================================================
+
 
 @dataclass
 class AutoDialogEvent:
@@ -710,8 +754,12 @@ class ConversionSummary:
         skipped = len([task for task in self.tasks if task.status == STATUS_SKIPPED])
         clicked = len([event for event in self.auto_dialog_events if event.clicked])
         detected = len(self.auto_dialog_events)
-        total_created = sum(len(t.created_files) for t in self.tasks if t.status == STATUS_SUCCESS)
-        total_output_size = sum(t.output_size or 0 for t in self.tasks if t.status == STATUS_SUCCESS)
+        total_created = sum(
+            len(t.created_files) for t in self.tasks if t.status == STATUS_SUCCESS
+        )
+        total_output_size = sum(
+            t.output_size or 0 for t in self.tasks if t.status == STATUS_SUCCESS
+        )
 
         return {
             "summary": {
@@ -725,7 +773,9 @@ class ConversionSummary:
                 "total_output_size_bytes": total_output_size,
                 "elapsed_seconds": self.elapsed_seconds,
                 "progid_used": self.progid_used,
-                "pdf_export_mode": self.pdf_export_mode if self.format_type == "PDF" else None,
+                "pdf_export_mode": self.pdf_export_mode
+                if self.format_type == "PDF"
+                else None,
                 "backup_enabled": self.backup_enabled,
                 "backup_count": self.backup_count,
                 "warnings": dedupe_strings(self.warnings),
@@ -733,8 +783,15 @@ class ConversionSummary:
                 "auto_dialog_detected_count": detected,
                 "auto_dialog_clicked_count": clicked,
             },
-            "tasks": [task.to_record() for task in sorted(self.tasks, key=lambda item: str(item.input_file).lower())],
-            "auto_dialog_events": [event.to_record() for event in self.auto_dialog_events],
+            "tasks": [
+                task.to_record()
+                for task in sorted(
+                    self.tasks, key=lambda item: str(item.input_file).lower()
+                )
+            ],
+            "auto_dialog_events": [
+                event.to_record() for event in self.auto_dialog_events
+            ],
         }
 
 
@@ -757,6 +814,7 @@ class RealWorkerResult:
 # ============================================================================
 # 작업 플래너 (TaskPlanner)
 # ============================================================================
+
 
 class TaskPlanner:
     def build_tasks(
@@ -783,19 +841,32 @@ class TaskPlanner:
 
         normalized_sources = [Path(canonicalize_path(src)) for src in sources]
         multiple_sources = len(normalized_sources) > 1
-        explicit_output_root = Path(canonicalize_path(output_path)) if output_path else None
+        explicit_output_root = (
+            Path(canonicalize_path(output_path)) if output_path else None
+        )
 
         if explicit_output_root:
             if not explicit_output_root.exists():
                 try:
                     explicit_output_root.mkdir(parents=True, exist_ok=True)
                 except OSError as e:
-                    raise ValueError(f"출력 폴더를 생성할 수 없습니다: {explicit_output_root} ({e})") from e
+                    raise ValueError(
+                        f"출력 폴더를 생성할 수 없습니다: {explicit_output_root} ({e})"
+                    ) from e
             if not check_write_permission(explicit_output_root):
-                warnings.append(f"출력 폴더에 쓰기 권한이 부족할 수 있습니다: {explicit_output_root}")
+                warnings.append(
+                    f"출력 폴더에 쓰기 권한이 부족할 수 있습니다: {explicit_output_root}"
+                )
 
-        if multiple_sources and explicit_output_root and not same_location and not preserve_source_root:
-            warnings.append("여러 입력 소스를 함께 변환할 때 결과 추적이 중요하면 --preserve-source-root 사용을 권장합니다.")
+        if (
+            multiple_sources
+            and explicit_output_root
+            and not same_location
+            and not preserve_source_root
+        ):
+            warnings.append(
+                "여러 입력 소스를 함께 변환할 때 결과 추적이 중요하면 --preserve-source-root 사용을 권장합니다."
+            )
 
         for source in normalized_sources:
             if not source.exists():
@@ -821,7 +892,9 @@ class TaskPlanner:
 
             for input_file in source_files:
                 if is_path_length_risky(input_file):
-                    warnings.append(f"입력 파일 경로가 너무 깁니다 (240자 이상): {input_file.name}")
+                    warnings.append(
+                        f"입력 파일 경로가 너무 깁니다 (240자 이상): {input_file.name}"
+                    )
 
                 if input_file.suffix.lower() == out_ext.lower():
                     skipped.append(
@@ -839,7 +912,9 @@ class TaskPlanner:
                     output_file = input_file.parent / f"{input_file.stem}{out_ext}"
                 else:
                     if explicit_output_root is None:
-                        raise ValueError("--output-dir 또는 --same-location 중 하나가 필요합니다.")
+                        raise ValueError(
+                            "--output-dir 또는 --same-location 중 하나가 필요합니다."
+                        )
                     output_file = self._build_output_file(
                         source=source,
                         input_file=input_file,
@@ -850,7 +925,9 @@ class TaskPlanner:
                     )
 
                 if is_path_length_risky(output_file):
-                    warnings.append(f"출력 파일 경로가 너무 깁니다 (240자 이상): {output_file.name}")
+                    warnings.append(
+                        f"출력 파일 경로가 너무 깁니다 (240자 이상): {output_file.name}"
+                    )
 
                 tasks.append(
                     ConversionTask(
@@ -958,7 +1035,9 @@ class TaskPlanner:
                 return True
             fallback_counter += 1
 
-    def _blocks_output_path(self, output_file: Path, overwrite: bool, format_type: str) -> bool:
+    def _blocks_output_path(
+        self, output_file: Path, overwrite: bool, format_type: str
+    ) -> bool:
         # 원본 한글 문서(.hwp/.hwpx)는 덮어쓰기 허용과 무관하게 기존 파일을 보호한다.
         # (예: a.hwpx -> a.hwp 변환이 같은 폴더의 원본 a.hwp를 교체하는 사고 방지)
         if is_protected_source_path(output_file):
@@ -982,7 +1061,12 @@ class TaskPlanner:
         used_path_keys: set[str] = set()
         renamed_count = 0
         for task in tasks:
-            if self.allocate_output_path(task, used_path_keys=used_path_keys, overwrite=overwrite, format_type=format_type):
+            if self.allocate_output_path(
+                task,
+                used_path_keys=used_path_keys,
+                overwrite=overwrite,
+                format_type=format_type,
+            ):
                 renamed_count += 1
         return renamed_count
 
@@ -990,6 +1074,7 @@ class TaskPlanner:
 # ============================================================================
 # Mock 변환기
 # ============================================================================
+
 
 class MockConverter:
     def __init__(self) -> None:
@@ -1003,7 +1088,9 @@ class MockConverter:
     def initialize(self) -> bool:
         return True
 
-    def convert_file(self, input_path: Path, output_path: Path, format_type: str = "PDF") -> tuple[bool, str | None]:
+    def convert_file(
+        self, input_path: Path, output_path: Path, format_type: str = "PDF"
+    ) -> tuple[bool, str | None]:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         if format_type.upper() == "PDF":
             payload = b"%PDF-1.4 Mock PDF stream for testing\n%%EOF\n"
@@ -1015,7 +1102,9 @@ class MockConverter:
         self.last_created_files = [output_path]
         self.last_output_size = output_path.stat().st_size
         self.last_output_mtime = output_path.stat().st_mtime
-        self.last_save_format = FORMAT_TYPES.get(format_type, {}).get("save_format", format_type)
+        self.last_save_format = FORMAT_TYPES.get(format_type, {}).get(
+            "save_format", format_type
+        )
         self.last_export_method = "MockSave"
         return True, None
 
@@ -1026,6 +1115,7 @@ class MockConverter:
 # ============================================================================
 # 요약 및 종료 코드
 # ============================================================================
+
 
 def render_human(summary: ConversionSummary) -> str:
     data = summary.to_json_dict()["summary"]

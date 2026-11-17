@@ -71,7 +71,9 @@ def run_conversion(args: argparse.Namespace) -> ConversionSummary:
         format_type=args.format,
     )
     if plan.conflict_renamed_count:
-        plan.warnings.append(f"출력 파일 충돌 {plan.conflict_renamed_count}건은 자동으로 새 이름을 부여했습니다.")
+        plan.warnings.append(
+            f"출력 파일 충돌 {plan.conflict_renamed_count}건은 자동으로 새 이름을 부여했습니다."
+        )
 
     all_tasks = list(plan.skipped_tasks)
     auto_dialog_events = []
@@ -156,14 +158,18 @@ def run_conversion(args: argparse.Namespace) -> ConversionSummary:
                 backup_path = None
                 if args.backup:
                     try:
-                        backup_path = create_backup(task.input_file, max_files=args.backup_max_per_stem)
+                        backup_path = create_backup(
+                            task.input_file, max_files=args.backup_max_per_stem
+                        )
                         backup_count += 1
                     except Exception as e:
                         warnings.append(f"백업 실패: {e}")
 
                 retried = 0
                 while True:
-                    ok, error = converter.convert_file(task.input_file, task.output_file, args.format)
+                    ok, error = converter.convert_file(
+                        task.input_file, task.output_file, args.format
+                    )
                     if ok or retried >= max_retries:
                         break
                     retried += 1
@@ -172,7 +178,9 @@ def run_conversion(args: argparse.Namespace) -> ConversionSummary:
                 task.status = STATUS_SUCCESS if ok else STATUS_FAILED
                 task.error = error
                 task.retry_count = retried
-                task.created_files = list(getattr(converter, "last_created_files", [task.output_file]))
+                task.created_files = list(
+                    getattr(converter, "last_created_files", [task.output_file])
+                )
                 task.output_size = getattr(converter, "last_output_size", None)
                 task.output_mtime = getattr(converter, "last_output_mtime", None)
                 task.save_format = getattr(converter, "last_save_format", None)
@@ -197,7 +205,9 @@ def run_conversion(args: argparse.Namespace) -> ConversionSummary:
 
     if auto_dialog_events:
         clicked = len([event for event in auto_dialog_events if event.clicked])
-        warnings.append(f"보안 팝업 자동 허용 기록: 감지 {len(auto_dialog_events)}건, 클릭 {clicked}건")
+        warnings.append(
+            f"보안 팝업 자동 허용 기록: 감지 {len(auto_dialog_events)}건, 클릭 {clicked}건"
+        )
 
     return ConversionSummary(
         format_type=args.format,
@@ -238,8 +248,12 @@ $form.AcceptButton = $button
 $form.Controls.Add($button)
 [void]$form.ShowDialog()
 """.strip()
-    proc = subprocess.Popen(["powershell", "-NoProfile", "-STA", "-Command", dialog_script])
-    watcher = AutoAllowDialogWatcher(enabled=True, allowed_pids={proc.pid}, poll_interval=0.2)
+    proc = subprocess.Popen(
+        ["powershell", "-NoProfile", "-STA", "-Command", dialog_script]
+    )
+    watcher = AutoAllowDialogWatcher(
+        enabled=True, allowed_pids={proc.pid}, poll_interval=0.2
+    )
     try:
         clicked = watcher.click_once_for_test(timeout_seconds=timeout_seconds)
         proc.wait(timeout=timeout_seconds)
@@ -264,54 +278,186 @@ def build_error_payload(exc: Exception) -> dict[str, object]:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="한글(HWP/HWPX) 문서를 PDF/DOCX/HWPX 등으로 일괄 변환합니다.")
-    parser.add_argument("sources", nargs="*", help="입력 파일 또는 폴더 경로(여러 개 가능)")
-    parser.add_argument("--format", default="PDF", choices=sorted(FORMAT_TYPES.keys()), help="출력 형식")
-    parser.add_argument("--include-sub", action="store_true", default=True, help="하위 폴더 포함(기본값: 켜짐)")
-    parser.add_argument("--no-include-sub", dest="include_sub", action="store_false", help="하위 폴더 미포함")
+    parser = argparse.ArgumentParser(
+        description="한글(HWP/HWPX) 문서를 PDF/DOCX/HWPX 등으로 일괄 변환합니다."
+    )
+    parser.add_argument(
+        "sources", nargs="*", help="입력 파일 또는 폴더 경로(여러 개 가능)"
+    )
+    parser.add_argument(
+        "--format", default="PDF", choices=sorted(FORMAT_TYPES.keys()), help="출력 형식"
+    )
+    parser.add_argument(
+        "--include-sub",
+        action="store_true",
+        default=True,
+        help="하위 폴더 포함(기본값: 켜짐)",
+    )
+    parser.add_argument(
+        "--no-include-sub",
+        dest="include_sub",
+        action="store_false",
+        help="하위 폴더 미포함",
+    )
     output_group = parser.add_mutually_exclusive_group()
-    output_group.add_argument("--same-location", action="store_true", default=False, help="원본과 같은 폴더에 출력")
+    output_group.add_argument(
+        "--same-location",
+        action="store_true",
+        default=False,
+        help="원본과 같은 폴더에 출력",
+    )
     output_group.add_argument("--output-dir", help="출력 루트 폴더")
-    parser.add_argument("--overwrite", action="store_true", help="같은 이름 출력 파일 덮어쓰기 허용")
-    parser.add_argument("--plan-only", action="store_true", help="실제 변환 없이 작업 계획만 출력")
-    parser.add_argument("--mode", choices=["real", "mock"], default="real", help="real=한글 COM 실변환, mock=테스트용 가짜 변환")
-    parser.add_argument("--auto-allow-dialogs", action="store_true", help="한글 보안 확인 팝업을 소유 HWP 프로세스 범위에서만 자동 클릭")
-    parser.add_argument("--auto-continue-compat-dialog", dest="auto_continue_compat_dialog", action="store_true", default=True, help="DOCX/RTF 변환 시 '배치가 변경될 수 있습니다' 확인 창에 소유 HWP 프로세스 범위에서만 자동 '계속' 응답(기본값: 켜짐)")
-    parser.add_argument("--no-auto-continue-compat-dialog", dest="auto_continue_compat_dialog", action="store_false", help="호환 확인 창 자동 응답 끔")
-    parser.add_argument("--ensure-security-module", action="store_true", default=True, help="한글 보안 모듈(FilePathCheckDLL) 설치 및 등록 보장(기본값: 켜짐)")
-    parser.add_argument("--no-ensure-security-module", dest="ensure_security_module", action="store_false", help="보안 모듈 등록 건너뜀")
-    parser.add_argument("--pdf-export-mode", choices=["saveas_first", "print_to_pdf_ex_first"], default="saveas_first", help="PDF 변환 전략(saveas_first: 품질우선, print_to_pdf_ex_first: 모아찍기완화우선)")
-    parser.add_argument("--retry-count", type=int, default=1, help="변환 실패 시 자동 재시도 횟수 (0~3, 기본 1)")
-    parser.add_argument("--backup", action="store_true", default=False, help="변환 전 원본 파일을 backup/ 폴더에 자동 백업")
-    parser.add_argument("--backup-max-per-stem", type=int, default=BACKUP_MAX_FILES_PER_STEM, help="동일 파일명당 최대 백업 보관 수 (기본 20)")
+    parser.add_argument(
+        "--overwrite", action="store_true", help="같은 이름 출력 파일 덮어쓰기 허용"
+    )
+    parser.add_argument(
+        "--plan-only", action="store_true", help="실제 변환 없이 작업 계획만 출력"
+    )
+    parser.add_argument(
+        "--mode",
+        choices=["real", "mock"],
+        default="real",
+        help="real=한글 COM 실변환, mock=테스트용 가짜 변환",
+    )
+    parser.add_argument(
+        "--auto-allow-dialogs",
+        action="store_true",
+        help="한글 보안 확인 팝업을 소유 HWP 프로세스 범위에서만 자동 클릭",
+    )
+    parser.add_argument(
+        "--auto-continue-compat-dialog",
+        dest="auto_continue_compat_dialog",
+        action="store_true",
+        default=True,
+        help="DOCX/RTF 변환 시 '배치가 변경될 수 있습니다' 확인 창에 소유 HWP 프로세스 범위에서만 자동 '계속' 응답(기본값: 켜짐)",
+    )
+    parser.add_argument(
+        "--no-auto-continue-compat-dialog",
+        dest="auto_continue_compat_dialog",
+        action="store_false",
+        help="호환 확인 창 자동 응답 끔",
+    )
+    parser.add_argument(
+        "--ensure-security-module",
+        action="store_true",
+        default=True,
+        help="한글 보안 모듈(FilePathCheckDLL) 설치 및 등록 보장(기본값: 켜짐)",
+    )
+    parser.add_argument(
+        "--no-ensure-security-module",
+        dest="ensure_security_module",
+        action="store_false",
+        help="보안 모듈 등록 건너뜀",
+    )
+    parser.add_argument(
+        "--pdf-export-mode",
+        choices=["saveas_first", "print_to_pdf_ex_first"],
+        default="saveas_first",
+        help="PDF 변환 전략(saveas_first: 품질우선, print_to_pdf_ex_first: 모아찍기완화우선)",
+    )
+    parser.add_argument(
+        "--retry-count",
+        type=int,
+        default=1,
+        help="변환 실패 시 자동 재시도 횟수 (0~3, 기본 1)",
+    )
+    parser.add_argument(
+        "--backup",
+        action="store_true",
+        default=False,
+        help="변환 전 원본 파일을 backup/ 폴더에 자동 백업",
+    )
+    parser.add_argument(
+        "--backup-max-per-stem",
+        type=int,
+        default=BACKUP_MAX_FILES_PER_STEM,
+        help="동일 파일명당 최대 백업 보관 수 (기본 20)",
+    )
     parser.add_argument("--json", action="store_true", help="JSON 출력")
     parser.add_argument("--report-json", help="결과 JSON 파일 저장 경로")
-    parser.add_argument("--startup-timeout-seconds", type=float, default=DEFAULT_STARTUP_TIMEOUT_SECONDS, help="real 모드 초기화 timeout(초)")
-    parser.add_argument("--file-timeout-seconds", type=float, default=DEFAULT_FILE_TIMEOUT_SECONDS, help="real 모드 파일별 변환 timeout(초)")
-    parser.add_argument("--fail-fast", action="store_true", help="작업 하나가 실패하면 남은 작업을 건너뜀")
-    parser.add_argument("--allow-partial-success", action="store_true", help="일부 파일 실패가 있어도 전체 종료 코드를 성공으로 유지")
-    parser.add_argument("--allow-empty", action="store_true", help="변환 대상이 없어도 오류로 처리하지 않음")
-    parser.add_argument("--preserve-source-root", action="store_true", help="여러 입력 source를 output-dir 아래에서 source 이름별로 구분")
-    parser.add_argument("--kill-owned-hwp-on-timeout", action="store_true", help="timeout 발생 시 이번 실행이 띄운 HWP 프로세스를 정리 시도")
-    parser.add_argument("--self-test-dialog-handler", action="store_true", help="보안 팝업 자동 클릭 로직의 로컬 UI 테스트를 실행")
+    parser.add_argument(
+        "--startup-timeout-seconds",
+        type=float,
+        default=DEFAULT_STARTUP_TIMEOUT_SECONDS,
+        help="real 모드 초기화 timeout(초)",
+    )
+    parser.add_argument(
+        "--file-timeout-seconds",
+        type=float,
+        default=DEFAULT_FILE_TIMEOUT_SECONDS,
+        help="real 모드 파일별 변환 timeout(초)",
+    )
+    parser.add_argument(
+        "--fail-fast",
+        action="store_true",
+        help="작업 하나가 실패하면 남은 작업을 건너뜀",
+    )
+    parser.add_argument(
+        "--allow-partial-success",
+        action="store_true",
+        help="일부 파일 실패가 있어도 전체 종료 코드를 성공으로 유지",
+    )
+    parser.add_argument(
+        "--allow-empty",
+        action="store_true",
+        help="변환 대상이 없어도 오류로 처리하지 않음",
+    )
+    parser.add_argument(
+        "--preserve-source-root",
+        action="store_true",
+        help="여러 입력 source를 output-dir 아래에서 source 이름별로 구분",
+    )
+    parser.add_argument(
+        "--kill-owned-hwp-on-timeout",
+        action="store_true",
+        help="timeout 발생 시 이번 실행이 띄운 HWP 프로세스를 정리 시도",
+    )
+    parser.add_argument(
+        "--self-test-dialog-handler",
+        action="store_true",
+        help="보안 팝업 자동 클릭 로직의 로컬 UI 테스트를 실행",
+    )
 
     # 내부 워커용 인자 (숨김)
-    parser.add_argument("--internal-worker-real-convert", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--internal-worker-real-convert", action="store_true", help=argparse.SUPPRESS
+    )
     parser.add_argument("--worker-input", help=argparse.SUPPRESS)
     parser.add_argument("--worker-output", help=argparse.SUPPRESS)
     parser.add_argument("--worker-format", help=argparse.SUPPRESS)
     parser.add_argument("--worker-state-json", help=argparse.SUPPRESS)
-    parser.add_argument("--worker-auto-allow-dialogs", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--worker-overwrite", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--worker-auto-allow-dialogs", action="store_true", help=argparse.SUPPRESS
+    )
+    parser.add_argument(
+        "--worker-overwrite", action="store_true", help=argparse.SUPPRESS
+    )
     parser.add_argument("--worker-backup", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--worker-backup-max-per-stem", type=int, default=20, help=argparse.SUPPRESS)
-    parser.add_argument("--worker-pdf-export-mode", default="saveas_first", help=argparse.SUPPRESS)
-    parser.add_argument("--worker-ensure-security-module", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--worker-disable-compat-dialog", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--worker-backup-max-per-stem", type=int, default=20, help=argparse.SUPPRESS
+    )
+    parser.add_argument(
+        "--worker-pdf-export-mode", default="saveas_first", help=argparse.SUPPRESS
+    )
+    parser.add_argument(
+        "--worker-ensure-security-module", action="store_true", help=argparse.SUPPRESS
+    )
+    parser.add_argument(
+        "--worker-disable-compat-dialog", action="store_true", help=argparse.SUPPRESS
+    )
 
     args = parser.parse_args(argv)
     if args.internal_worker_real_convert:
-        missing = [name for name in ("worker_input", "worker_output", "worker_format", "worker_state_json") if not getattr(args, name)]
+        missing = [
+            name
+            for name in (
+                "worker_input",
+                "worker_output",
+                "worker_format",
+                "worker_state_json",
+            )
+            if not getattr(args, name)
+        ]
         if missing:
             parser.error(f"worker 인자가 누락되었습니다: {', '.join(missing)}")
         return args
@@ -356,7 +502,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print(render_human(summary))
-    return determine_exit_code(summary, allow_partial_success=args.allow_partial_success)
+    return determine_exit_code(
+        summary, allow_partial_success=args.allow_partial_success
+    )
 
 
 if __name__ == "__main__":
