@@ -34,7 +34,8 @@ Windows 환경에서 수백~수천 개의 한글 문서를 처리할 때 발생�
 
 ### 1) 의존성 설치
 ```powershell
-pip install pywin32
+pip install -r requirements.txt
+# 개발용(테스트·타입검사·린트): pip install -r requirements-dev.txt
 ```
 
 ### 2) 대표 실행 명령어
@@ -388,5 +389,5 @@ python scripts/hwp_batch_convert.py --self-test-dialog-handler
 ## 📜 기원 및 라이선스
 
 * **코어 아키텍처 기원**: 본 프로젝트는 [twbeatles/HwpMate](https://github.com/twbeatles/HwpMate)의 핵심 안정성 설계(보안 모듈 레지스트리 자동화, 인쇄 설정 리셋, 가상 프린터 자동 폴백, TOCTOU 충돌 방어, 다중 산출물 수명주기 관리)를 기반으로 고도화되었습니다.
-* **라이선스**: 본 프로젝트는 MIT 라이선스에 따라 자유롭게 사용, 수정, 배포할 수 있습니다.
+* **라이선스**: 본 프로젝트는 [MIT 라이선스](LICENSE)에 따라 자유롭게 사용, 수정, 배포할 수 있습니다.
 * **릴리스 및 이슈**: [GitHub Releases](https://github.com/twbeatles/openclaw-hwp-batch-convert/releases)

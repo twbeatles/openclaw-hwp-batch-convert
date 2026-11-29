@@ -1,16 +1,89 @@
+# ===== Python cache/bytecode =====
 __pycache__/
 *.py[cod]
 *$py.class
-.pytest_cache/
-.coverage
-htmlcov/
-backup/
-*.tmp
-.codegraph/
+*.pyo
 
-# Added by environment hygiene
+# ===== Virtual environments =====
+.venv/
+venv/
+ENV/
+env/
+.env/
+.python-version
+
+# ===== Test/Lint caches =====
+.pytest_cache/
+.mypy_cache/
+.pyrightcache/
+.ruff_cache/
+.pyre/
+.pytype/
+.hypothesis/
+.tox/
+.nox/
+.codegraph/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.cache/
+
+# ===== Packaging/Build =====
 build/
 dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+# PyInstaller artifacts (hwp-batch-convert.spec is a local build file, not tracked)
+warn-*.txt
+*.pyz
+*.pyzw
 *.spec
-*.log
+*.manifest
+*.pkg
+*.toc
 
+# ===== Logs / local artifacts =====
+*.log
+*.bak
+*.tmp
+*.swp
+*~
+backup/
+logs/
+**/logs/
+변환결과_*.csv
+변환결과_*.json
+변환실패_*.txt
+**/변환결과*
+**/변환실패*
+# Local conversion/smoke outputs (variable paths)
+_out/
+_smoke_out/
+_smoke/
+out/
+output/
+.tmp_test/
+.tmp_*/
+tmp_test/
+# Agent/local one-off outputs
+images/
+videos/
+
+# ===== Local settings (copies accidentally left in repo root) =====
+.hwp_converter_config.json
+.hwp_converter_config.json.bak
+.hwp_converter/
+
+# ===== OS / IDE =====
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.code-workspace
+
+# ===== Windows / misc =====
+ehthumbs.db
+$RECYCLE.BIN/

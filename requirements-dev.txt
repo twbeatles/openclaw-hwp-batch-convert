@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8.0.0
+pyright>=1.1.350
+ruff>=0.4.0

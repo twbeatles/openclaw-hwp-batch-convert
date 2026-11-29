@@ -1,50 +1,49 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# hwp-batch-convert Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Windows COM First, Mock/Plan Parity
+실변환은 Windows + 한컴오피스 한글 COM 자동화가 유일한 경로이며, 그 외 환경에서는
+`--plan-only`와 `--mode mock`으로 동일한 계획·리포트 경로를 검증할 수 있어야 한다.
+새 기능은 실변환 경로와 mock/plan 경로를 함께 제공한다.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. 원본·기존 산출물 무손실 (NON-NEGOTIABLE)
+`--overwrite`와 무관하게 원본 `.hwp`/`.hwpx`를 교체하지 않고, 저장 직전 충돌을
+원자적으로 재검증(TOCTOU 방어)하며, 실패 시 불완전 산출물과 보조 산출물을
+시도 전에 존재하던 파일을 제외하고 정리한다.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. 소유 범위 자동화
+보안 팝업·호환 확인 창의 자동 응답은 이번 실행이 띄운 HWP 프로세스 범위와
+화이트리스트된 대화상자로 한정한다. 사용자의 다른 한글 작업에 간섭하지 않는다.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. 기계 가독 리포트
+모든 실행 결과는 `--json`/`--report-json`으로 감사 메타데이터
+(`created_files`, `output_size`, `save_format`, `export_method` 등)와 함께
+재현 가능하게 기록한다.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Simplicity
+`scripts/` 평면 CLI 구조를 유지하고, `HwpMate`(`twbeatles/HwpMate`)의 검증된
+로직을 재사용한다. GUI·MCP 등 새 진입점은 별도 기능 명세로 분리한다.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## Additional Constraints
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+- Runtime: Windows 10/11 64-bit, Python 3.10+, `pywin32` (COM), 한컴오피스 한글 2018+.
+- 실제 COM·GUI 검증은 수동 체크리스트(`HWP_COM_SMOKE_TEST_CHECKLIST.md`)를 따르고,
+  자동 테스트에 편입되는 실COM 테스트는 `pytest.ini`의 `com_real`/`gui_real` 마커로 opt-in한다.
+- 보안 관련 변경(화이트리스트 문구, 레지스트리 등록, 자동 클릭 범위)은
+  `references/auto-allow-dialogs.md`를 함께 갱신한다.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Development Workflow
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- 완료 기준: `ruff check scripts tests`, `pyright`, `pytest` 전부 통과.
+- 새 기능/큰 변경은 `specs/` 기능 명세 → `tasks.md` 체크리스트 순으로 진행하고,
+  구현은 `tasks.md` 순서대로 수행한다.
+- 스킬 변경(`SKILL.md`) 시 `hwp-batch-convert.skill` 번들을 함께 재빌드한다.
+- 명시적 요청 없이 commit·push하지 않는다.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+Constitution이 다른 모든 관행을 우선한다. 개정 시 본 문서와 영향을 받는
+`references/`·체크리스트를 함께 갱신한다.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-29
